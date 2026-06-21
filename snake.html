@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Snake</title>
+<style>
+  * { margin: 0; padding: 0; }
+  body { background: #222; display: flex; justify-content: center; align-items: center; height: 100vh; flex-direction: column; font-family: sans-serif; color: #fff; }
+  canvas { border: 2px solid #555; background: #111; }
+  #score { font-size: 1.4rem; margin-bottom: 10px; }
+  #msg { font-size: 1.2rem; margin-top: 10px; height: 1.4rem; }
+</style>
+</head>
+<body>
+<div id="score">Score : 0</div>
+<canvas id="c" width="400" height="400"></canvas>
+<div id="msg">Appuie sur une flèche pour commencer</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const SIZE = 20;
+const COLS = canvas.width / SIZE;
+const ROWS = canvas.height / SIZE;
+
+let snake, dir, nextDir, food, score, running, gameOver;
+
+function init() {
+  snake = [{x: 10, y: 10}];
+  dir = {x: 0, y: 0};
+  nextDir = {x: 0, y: 0};
+  score = 0;
+  running = false;
+  gameOver = false;
+  placeFood();
+  draw();
+  document.getElementById('score').textContent = 'Score : 0';
+  document.getElementById('msg').textContent = 'Appuie sur une flèche pour commencer';
+}
+
+function placeFood() {
+  do {
+    food = {x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS)};
+  } while (snake.some(s => s.x === food.x && s.y === food.y));
+}
+
+function draw() {
+  ctx.fillStyle = '#111';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#e44';
+  ctx.fillRect(food.x * SIZE + 2, food.y * SIZE + 2, SIZE - 4, SIZE - 4);
+  snake.forEach((s, i) => {
+    ctx.fillStyle = i === 0 ? '#4e4' : '#3a3';
+    ctx.fillRect(s.x * SIZE + 1, s.y * SIZE + 1, SIZE - 2, SIZE - 2);
+  });
+}
+
+function update() {
+  if (!running || gameOver) return;
+  dir = {...nextDir};
+  const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+
+  if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS || snake.some(s => s.x === head.x && s.y === head.y)) {
+    gameOver = true;
+    document.getElementById('msg').textContent = 'Game Over ! Appuie sur Entrée pour rejouer';
+    return;
+  }
+
+  snake.unshift(head);
+  if (head.x === food.x && head.y === food.y) {
+    score++;
+    document.getElementById('score').textContent = 'Score : ' + score;
+    placeFood();
+  } else {
+    snake.pop();
+  }
+  draw();
+}
+
+document.addEventListener('keydown', e => {
+  const key = e.key;
+  if (key === 'Enter' && gameOver) { init(); return; }
+  const dirs = {ArrowUp: {x:0,y:-1}, ArrowDown: {x:0,y:1}, ArrowLeft: {x:-1,y:0}, ArrowRight: {x:1,y:0}};
+  if (!dirs[key]) return;
+  e.preventDefault();
+  const d = dirs[key];
+  if (dir.x + d.x === 0 && dir.y + d.y === 0 && running) return;
+  nextDir = d;
+  if (!running && !gameOver) {
+    running = true;
+    document.getElementById('msg').textContent = '';
+  }
+});
+
+init();
+setInterval(update, 120);
+</script>
+</body>
+</html>
